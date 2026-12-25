@@ -1,0 +1,98 @@
+<%- include('partials/header',{title}) %>
+<div class="heading flex-between">
+  <div>
+    <small>CAMPUS SERVICES</small>
+    <h1>Appointments</h1>
+    <p>Book a service time, then check in at the office. Booking does not guarantee immediate service.</p>
+  </div>
+  <a class="button secondary" href="/dashboard">Back to dashboard</a>
+</div>
+
+<section class="card appointment-booking">
+  <h2>Choose an appointment</h2>
+  <% if (!services.length) { %>
+    <p>No services are currently available.</p>
+  <% } else { %>
+    <% if(!hasWeeklyHours){ %><div class="alert error">No weekly hours are configured for this service yet, so all dates are unavailable. An administrator must set operating days and hours before students can book.</div><% } %>
+    <form method="get" action="/appointments" class="appointment-filter">
+      <label for="appointment-service">Campus office or service</label>
+      <select id="appointment-service" name="service_id">
+        <% services.forEach(service => { %>
+          <option value="<%= service.id %>" <%= Number(serviceId) === service.id ? 'selected' : '' %>><%= service.name %></option>
+        <% }) %>
+      </select>
+      <input type="hidden" name="month" value="<%= month %>">
+      <button class="button secondary">Show availability</button>
+    </form>
+    <div class="calendar-toolbar flex-between">
+      <a class="button secondary small" href="/appointments?service_id=<%= serviceId %>&month=<%= new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7))-2,1)).toISOString().slice(0,7) %>">Previous month</a>
+      <h2><%= new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1)).toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'}) %></h2>
+      <a class="button secondary small" href="/appointments?service_id=<%= serviceId %>&month=<%= new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),1)).toISOString().slice(0,7) %>">Next month</a>
+    </div>
+    <div class="calendar-view-controls" role="group" aria-label="Calendar view">
+      <button type="button" class="secondary small calendar-view active" data-view="month">Month</button>
+      <button type="button" class="secondary small calendar-view" data-view="week">Week</button>
+      <button type="button" class="secondary small calendar-view" data-view="day">Day</button>
+    </div>
+    <div class="calendar-grid" id="appointment-calendar">
+      <% ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(day => { %><div class="calendar-weekday"><%= day %></div><% }) %>
+      <% const y = Number(month.slice(0,4)), m = Number(month.slice(5,7)); const firstOffset = (new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7; const count = new Date(Date.UTC(y,m,0)).getUTCDate(); const previousCount = new Date(Date.UTC(y,m-1,0)).getUTCDate(); %>
+      <% for(let cell=0; cell<42; cell++){ const dayNumber=cell-firstOffset+1; let dayDate, otherMonth=false; if(dayNumber<1){dayDate=new Date(Date.UTC(y,m-2,previousCount+dayNumber)).toISOString().slice(0,10);otherMonth=true;}else if(dayNumber>count){dayDate=new Date(Date.UTC(y,m-1,dayNumber)).toISOString().slice(0,10);otherMonth=true;}else{dayDate=`${month}-${String(dayNumber).padStart(2,'0')}`;} const info=calendar[dayDate]||{available:false,slots:0}; %>
+        <button type="button" class="calendar-day <%= info.available ? 'available' : 'unavailable' %> <%= info.booked ? 'has-appointments' : '' %> <%= dayDate===today ? 'today' : '' %> <%= otherMonth ? 'other-month' : '' %> <%= selectedDate===dayDate ? 'selected' : '' %>" data-date="<%= dayDate %>" data-available="<%= info.available ? '1' : '0' %>" <%= info.available ? '' : 'disabled' %> aria-pressed="<%= selectedDate===dayDate ? 'true' : 'false' %>">
+          <span><%= Number(dayDate.slice(8,10)) %></span>
+          <% if(info.available){ %><small><%= info.slots %> open · <%= info.booked %> booked</small><% }else{ %><small><%= info.booked ? `${info.booked} booked` : 'Unavailable' %></small><% } %>
+        </button>
+      <% } %>
+    </div>
+    <form method="post" action="/appointments" id="appointment-booking-form" data-service-id="<%= serviceId %>">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="service_id" value="<%= serviceId %>">
+      <input type="hidden" name="appointment_date" id="appointment-date" value="<%= selectedDate %>">
+      <h3 id="selected-date-heading">Available times for <%= selectedDate %></h3>
+      <div id="appointment-slots" class="slot-list" aria-live="polite"><p class="text-muted">Loading available times…</p></div>
+      <label for="appointment-purpose">Purpose of appointment</label>
+      <textarea id="appointment-purpose" name="purpose" maxlength="500" required></textarea>
+      <button class="button" type="submit">Request appointment</button>
+    </form>
+  <% } %>
+</section>
+
+<section>
+  <h2>My appointment history</h2>
+  <% if(!appointments.length){ %><p class="card">You have no appointments yet.</p><% }else{ %>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Office</th><th>Date and time</th><th>Purpose</th><th>Status</th><th>Queue ticket</th><th>Actions</th></tr></thead>
+    <tbody><% appointments.forEach(appointment => { %>
+      <tr>
+        <td><a href="/appointments/<%= appointment.id %>"><%= appointment.service_name %></a></td>
+        <td><%= appointment.appointment_date %> · <%= String(appointment.start_time).slice(0,5) %>–<%= String(appointment.end_time).slice(0,5) %></td>
+        <td><%= appointment.purpose %></td>
+        <td><span class="status <%= appointment.status %>"><%= appointment.status %></span></td>
+        <td><%= appointment.ticket_number || '—' %></td>
+        <td>
+          <% if(['pending','confirmed'].includes(appointment.status)){ %>
+            <a class="button secondary small" href="/appointments/<%= appointment.id %>/reschedule">Reschedule</a>
+            <form class="inline" method="post" action="/appointments/<%= appointment.id %>/cancel" onsubmit="return confirm('Cancel this appointment?')">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="danger small">Cancel</button>
+            </form>
+          <% }else{ %>—<% } %>
+        </td>
+      </tr>
+    <% }) %></tbody>
+  </table></div><% } %>
+</section>
+
+<section>
+  <h2>Appointment notifications</h2>
+  <% if(!notifications.length){ %><p class="empty">No appointment notifications yet.</p><% }else{ %>
+    <div class="grid"><% notifications.forEach(notification => { %>
+      <article class="card notification-card">
+        <strong><%= notification.message %></strong>
+        <p><%= notification.service_name %> · <%= notification.appointment_date %> <%= String(notification.start_time).slice(0,5) %></p>
+        <small><%= new Date(notification.created_at).toLocaleString() %></small>
+      </article>
+    <% }) %></div>
+  <% } %>
+</section>
+<script src="/js/appointments.js" defer></script>
+<%- include('partials/footer') %>

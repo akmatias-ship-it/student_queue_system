@@ -1,0 +1,30 @@
+<%- include('partials/header',{title}) %>
+<div class="heading flex-between"><div><h1>Appointment desk</h1><p>Review and manage appointments assigned to your office.</p></div><div class="flex"><a class="button secondary" href="/appointments/staff/availability">Manage availability</a><a class="button secondary" href="/queue/staff">Queue desk</a></div></div>
+<section class="card">
+  <form method="get" action="/appointments/staff" class="filters">
+    <label for="schedule-date">Date</label><input id="schedule-date" type="date" name="date" value="<%= date %>">
+    <label for="schedule-view">View</label><select id="schedule-view" name="view"><option value="day" <%= view==='day'?'selected':'' %>>Day</option><option value="week" <%= view==='week'?'selected':'' %>>Week</option><option value="month" <%= view==='month'?'selected':'' %>>Month</option></select>
+    <label for="schedule-service">Office</label><select id="schedule-service" name="service_id"><option value="">All assigned offices</option><% services.forEach(service => { %><option value="<%= service.id %>" <%= Number(serviceId)===service.id?'selected':'' %>><%= service.name %></option><% }) %></select>
+    <button class="button secondary">View schedule</button>
+  </form>
+</section>
+<section class="card">
+  <h2><%= view==='month'?'Monthly':view==='week'?'Weekly':'Daily' %> schedule · <%= date %></h2>
+  <% if(!appointments.length){ %><p>No appointments for this date.</p><% }else{ %>
+  <div class="tablewrap"><table><thead><tr><th>Time</th><th>Office</th><th>Student</th><th>Student No.</th><th>Purpose</th><th>Status</th><th>Ticket</th><th>Action</th></tr></thead>
+    <tbody><% appointments.forEach(appointment => { %><tr>
+      <td><a href="/appointments/<%= appointment.id %>"><%= appointment.appointment_date %> · <%= String(appointment.start_time).slice(0,5) %>–<%= String(appointment.end_time).slice(0,5) %></a></td><td><%= appointment.service_name %></td><td><%= appointment.full_name %></td><td><%= appointment.student_number||'—' %></td><td><%= appointment.purpose %></td>
+      <td><span class="status <%= appointment.status %>"><%= appointment.status %></span></td>
+      <td><%= appointment.queue_ticket_id ? 'Checked in' : '—' %></td>
+      <td class="action-cell">
+        <% if(appointment.status==='pending'){ %>
+          <% ['confirmed','rejected'].forEach(status => { %><form class="inline" method="post" action="/appointments/<%= appointment.id %>/status"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="<%= status %>"><button class="button small <%= status==='rejected'?'danger':'' %>"><%= status %></button></form><% }) %>
+        <% }else if(appointment.status==='confirmed'){ %>
+          <% if(appointment.appointment_date===today){ %><form class="inline" method="post" action="/appointments/<%= appointment.id %>/check-in"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="button small">Check in</button></form><% } %>
+          <% ['completed','no_show'].forEach(status => { %><form class="inline" method="post" action="/appointments/<%= appointment.id %>/status"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="<%= status %>"><button class="button secondary small"><%= status==='no_show'?'No-show':'Complete' %></button></form><% }) %>
+        <% }else if(['pending','confirmed'].includes(appointment.status)){ %><a class="button secondary small" href="/appointments/<%= appointment.id %>/reschedule">Reschedule</a><% }else{ %>—<% } %>
+      </td>
+    </tr><% }) %></tbody>
+  </table></div><% } %>
+</section>
+<%- include('partials/footer') %>

@@ -8,27 +8,47 @@
     <link rel="stylesheet" href="/css/style.css" />
   </head>
   <body>
-    <header>
-      <a class="brand" href="/">Campus Queue</a>
-      <nav>
-        <% if (typeof currentUser !== 'undefined' && currentUser) { %>
-          <a href="/dashboard">Dashboard</a>
-          <% if (currentUser.role === 'student') { %>
-            <a href="/queue/mine">My Tickets</a>
+    <header class="site-header">
+      <div class="navbar-inner">
+        <a class="brand" href="/" aria-label="Campus Queue home">
+          <span class="brand-mark">CQ</span>
+          <span class="brand-text">
+            Campus Queue
+            <small>Student Services</small>
+          </span>
+        </a>
+        <nav class="main-nav">
+          <% if (typeof currentUser !== 'undefined' && currentUser) { %>
+            <a href="/dashboard">Dashboard</a>
+            <% if (currentUser.role === 'student') { %>
+              <a href="/queue/mine">My Tickets</a>
+              <a href="/appointments">Appointments</a>
+            <% } %>
+            <% if (currentUser.role === 'staff' || (currentUser.role === 'admin' && currentUser.adminLevel === 'super_admin')) { %>
+              <a href="/queue/staff">Queue Desk</a>
+              <a href="/appointments/staff">Appointments</a>
+              <a href="/appointments/staff/availability">Availability</a>
+            <% } %>
+            <% if (currentUser.role === 'admin' && currentUser.adminLevel === 'super_admin') { %>
+              <a href="/admin/services">Services</a>
+              <a href="/appointments/admin">Appointment schedules</a>
+            <% } %>
+            <% if (currentUser.role === 'admin' && ['super_admin','reports_admin'].includes(currentUser.adminLevel)) { %>
+              <a href="/appointments/reports">Appointment reports</a>
+            <% } %>
+            <% if (currentUser.role === 'admin' && ['super_admin','account_admin'].includes(currentUser.adminLevel)) { %>
+              <a href="/admin/users">User accounts</a>
+            <% } %>
+            <form class="logout-form" method="post" action="/logout">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <button class="logout-button" type="submit">Log out</button>
+            </form>
+          <% } else { %>
+            <a href="/register">Register</a>
+            <a class="nav-login" href="/login">Log in</a>
           <% } %>
-          <% if (['admin', 'staff'].includes(currentUser.role)) { %>
-            <a href="/queue/staff">Queue Desk</a>
-          <% } %>
-          <% if (currentUser.role === 'admin') { %>
-            <a href="/admin/services">Services</a>
-          <% } %>
-          <form class="inline" method="post" action="/logout">
-            <button class="link" type="submit">Log out</button>
-          </form>
-        <% } else { %>
-          <a href="/login">Log in</a>
-        <% } %>
-      </nav>
+        </nav>
+      </div>
     </header>
     <main class="container">
       <% (typeof successMessages !== 'undefined' ? successMessages : []).forEach(m => { %>
@@ -37,6 +57,5 @@
       <% (typeof errorMessages !== 'undefined' ? errorMessages : []).forEach(m => { %>
         <div class="alert error"><%= m %></div>
       <% }) %>
-    </main>
   </body>
 </html>

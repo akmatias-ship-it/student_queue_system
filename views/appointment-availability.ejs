@@ -1,0 +1,57 @@
+<%- include('partials/header',{title}) %>
+<div class="heading flex-between">
+  <div><h1>Manage appointment availability</h1><p>Changes here are reflected on the student appointment calendar.</p></div>
+  <a class="button secondary" href="<%= currentUser.role==='admin'?'/appointments/admin':'/appointments/staff' %>">Back to appointment desk</a>
+</div>
+
+<% if(!services.length){ %>
+  <% if(currentUser.role==='admin'){ %>
+    <div class="alert error">No weekly hours are configured yet. Add active service/day schedules under Appointment schedules first.</div>
+  <% }else{ %>
+    <div class="alert error">No appointment office is assigned to your account yet. Ask an administrator to configure weekly hours and staff assignment.</div>
+  <% } %>
+<% }else{ %>
+  <section class="card">
+    <h2>Weekly availability</h2>
+    <p>Enable or disable configured weekdays. A weekday without office hours must first be configured by an administrator.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Office</th><th>Day</th><th>Hours</th><th>Slot length</th><th>Capacity</th><th>Availability</th><th>Action</th></tr></thead>
+      <tbody>
+        <% schedules.forEach(schedule => { %>
+          <tr>
+            <td><%= schedule.service_name %></td>
+            <td><%= ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][schedule.day_of_week] %></td>
+            <td><%= String(schedule.opening_time).slice(0,5) %>–<%= String(schedule.closing_time).slice(0,5) %></td>
+            <td><%= schedule.appointment_duration %> min</td>
+            <td><%= schedule.maximum_capacity %></td>
+            <td><span class="status <%= schedule.is_active?'confirmed':'cancelled' %>"><%= schedule.is_active?'Available':'Unavailable' %></span></td>
+            <td>
+              <form method="post" action="<%= currentUser.role==='admin'?`/appointments/admin/schedules/${schedule.id}/toggle`:`/appointments/staff/schedules/${schedule.id}/toggle` %>">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="button secondary small"><%= schedule.is_active?'Mark unavailable':'Mark available' %></button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  </section>
+  <section class="card">
+    <h2>Availability for a specific date</h2>
+    <p>Opening a date requires active weekly hours for its weekday. Closing a date blocks bookings without changing the recurring schedule.</p>
+    <form method="post" action="<%= currentUser.role==='admin'?'/appointments/admin/exceptions':'/appointments/staff/exceptions' %>" class="filters">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label>Office<select name="service_id" required><% services.forEach(service => { %><option value="<%= service.id %>"><%= service.name %></option><% }) %></select></label>
+      <label>Date<input type="date" name="exception_date" min="<%= today %>" required></label>
+      <label>Availability<select name="is_available" required><option value="1">Available</option><option value="0">Unavailable</option></select></label>
+      <label>Reason<input type="text" name="reason" maxlength="255"></label>
+      <button class="button">Save date availability</button>
+    </form>
+    <% if(exceptions.length){ %>
+      <div class="tablewrap"><table><thead><tr><th>Office</th><th>Date</th><th>Availability</th><th>Reason</th></tr></thead><tbody>
+        <% exceptions.forEach(exception => { %><tr><td><%= exception.service_name %></td><td><%= exception.exception_date %></td><td><%= exception.is_available?'Available':'Unavailable' %></td><td><%= exception.reason||'—' %></td></tr><% }) %>
+      </tbody></table></div>
+    <% } %>
+  </section>
+<% } %>
+<%- include('partials/footer') %>

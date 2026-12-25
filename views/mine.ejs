@@ -24,6 +24,7 @@
       <td>
         <% if(t.status==='waiting'){ %>
         <form method="post" action="/queue/<%= t.id %>/cancel">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
           <button class="danger">Cancel</button>
         </form>
         <% }else{ %>—<% } %>

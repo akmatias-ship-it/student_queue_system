@@ -1,0 +1,22 @@
+<%- include('partials/header',{title}) %>
+<div class="heading flex-between">
+  <div><h1>Appointment details</h1><p>Appointment #<%= appointment.id %></p></div>
+  <a class="button secondary" href="<%= currentUser.role==='student'?'/appointments':'/appointments/staff' %>">Back to appointments</a>
+</div>
+<section class="grid">
+  <article class="card">
+    <h2><%= appointment.service_name %></h2>
+    <p><strong>Date and time:</strong> <%= appointment.appointment_date %> · <%= String(appointment.start_time).slice(0,5) %>–<%= String(appointment.end_time).slice(0,5) %></p>
+    <p><strong>Status:</strong> <span class="status <%= appointment.status %>"><%= appointment.status %></span></p>
+    <p><strong>Purpose:</strong> <%= appointment.purpose %></p>
+    <p><strong>Queue ticket:</strong> <%= appointment.ticket_number||'Not checked in' %></p>
+  </article>
+  <% if(currentUser.role!=='student'){ %><article class="card"><h2>Student</h2><p><%= appointment.full_name %></p><p><%= appointment.student_number||'No student number on file' %></p></article><% } %>
+</section>
+<section class="card">
+  <h2>Appointment history</h2>
+  <% if(!history.length){ %><p>No history recorded.</p><% }else{ %><ol class="appointment-history">
+    <% history.forEach(event => { %><li><strong><%= event.new_status %></strong> · <%= event.change_reason||'Status updated' %><small><%= event.changed_by_name||'System' %> · <%= new Date(event.created_at).toLocaleString() %></small></li><% }) %>
+  </ol><% } %>
+</section>
+<%- include('partials/footer') %>

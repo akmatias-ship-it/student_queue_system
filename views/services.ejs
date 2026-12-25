@@ -3,6 +3,7 @@
 <section class="card">
   <h2>Add service</h2>
   <form method="post" action="/admin/services">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
     <label>Service name<input name="name" maxlength="100" required /></label
     ><label>Description<input name="description" maxlength="255" /></label
     ><button class="button">Add service</button>
@@ -24,11 +25,20 @@
         <td><%= x.description||'—' %></td>
         <td><%= x.is_active?'Active':'Inactive' %></td>
         <td>
-          <form method="post" action="/admin/services/<%= x.id %>/toggle">
+          <form class="inline" method="post" action="/admin/services/<%= x.id %>/toggle">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
             <button class="button secondary small">
               <%= x.is_active?'Deactivate':'Activate' %>
             </button>
           </form>
+          <% if(x.isCore) { %>
+            <small class="service-protected">Core service · cannot be deleted</small>
+          <% } else { %>
+            <form class="inline" method="post" action="/admin/services/<%= x.id %>/delete" onsubmit="return confirm('Permanently delete this service? Services with queue or appointment history cannot be deleted.')">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <button class="danger small">Delete</button>
+            </form>
+          <% } %>
         </td>
       </tr>
       <% }) %>

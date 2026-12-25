@@ -1,0 +1,43 @@
+<%- include('partials/header',{title}) %>
+<h1>Appointment schedules</h1>
+<p class="text-muted">Configure service-specific operating hours. A schedule with no assigned staff is available to all staff.</p>
+<% if(!schedules.length){ %><div class="alert error">No weekly hours are configured yet. Students will see all dates as unavailable until you add at least one active service/day schedule.</div><% } %>
+<p><a class="button secondary" href="/appointments/staff/availability">Manage calendar availability</a></p>
+<section class="card">
+  <h2>Create or update weekly availability</h2>
+  <form method="post" action="/appointments/admin/schedules" class="schedule-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>Office/service<select name="service_id" required><% services.forEach(service => { %><option value="<%= service.id %>"><%= service.name %></option><% }) %></select></label>
+    <label>Day of week<select name="day_of_week" required><% ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].forEach((day,index) => { %><option value="<%= index %>"><%= day %></option><% }) %></select></label>
+    <label>Opening time<input type="time" name="opening_time" value="09:00" required></label>
+    <label>Closing time<input type="time" name="closing_time" value="17:00" required></label>
+    <label>Appointment duration (minutes)<input type="number" name="appointment_duration" min="5" max="240" value="30" required></label>
+    <label>Capacity per time slot<input type="number" name="maximum_capacity" min="1" max="200" value="1" required></label>
+    <label>Minimum booking notice (minutes)<input type="number" name="minimum_notice_minutes" min="0" max="10080" value="0" required></label>
+    <label>Maximum advance booking (days)<input type="number" name="maximum_advance_days" min="1" max="365" value="90" required></label>
+    <label>Assigned staff<select name="staff_id"><option value="">All staff for this office</option><% staff.forEach(person => { %><option value="<%= person.id %>"><%= person.full_name %></option><% }) %></select></label>
+    <label class="check-label"><input type="checkbox" name="approval_required" value="1"> Require staff approval before confirming</label>
+    <label class="check-label"><input type="checkbox" name="allow_cancellation" value="1" checked> Allow student cancellation</label>
+    <label class="check-label"><input type="checkbox" name="allow_rescheduling" value="1" checked> Allow student rescheduling</label>
+    <button class="button">Save schedule</button>
+  </form>
+</section>
+<section class="card"><h2>Weekly schedules</h2>
+  <% if(!schedules.length){ %><p>No appointment hours configured yet.</p><% }else{ %>
+  <div class="tablewrap"><table><thead><tr><th>Office</th><th>Day</th><th>Hours</th><th>Duration</th><th>Capacity</th><th>Approval</th><th>Assigned staff</th><th>Action</th></tr></thead><tbody>
+    <% schedules.forEach(schedule => { %><tr><td><%= schedule.service_name %></td><td><%= ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][schedule.day_of_week] %><%= schedule.is_active?'':' (disabled)' %></td><td><%= String(schedule.opening_time).slice(0,5) %>–<%= String(schedule.closing_time).slice(0,5) %></td><td><%= schedule.appointment_duration %> min</td><td><%= schedule.maximum_capacity %></td><td><%= schedule.approval_required?'Required':'Automatic' %></td><td><%= schedule.staff_name||'All staff' %></td><td><form method="post" action="/appointments/admin/schedules/<%= schedule.id %>/toggle"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="button secondary small"><%= schedule.is_active?'Disable':'Enable' %></button></form></td></tr><% }) %>
+  </tbody></table></div><% } %>
+</section>
+<section class="card">
+  <h2>Close or open an individual date</h2>
+  <form method="post" action="/appointments/admin/exceptions" class="filters">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>Office<select name="service_id" required><% services.forEach(service => { %><option value="<%= service.id %>"><%= service.name %></option><% }) %></select></label>
+    <label>Date<input type="date" name="exception_date" min="<%= today %>" required></label>
+    <label>Override<select name="is_available"><option value="0">Unavailable (close)</option><option value="1">Available (open)</option></select></label>
+    <label>Reason<input type="text" name="reason" maxlength="255"></label>
+    <button class="button secondary">Save date override</button>
+  </form>
+  <% if(exceptions.length){ %><div class="tablewrap"><table><thead><tr><th>Office</th><th>Date</th><th>Availability</th><th>Reason</th></tr></thead><tbody><% exceptions.forEach(exception => { %><tr><td><%= exception.service_name %></td><td><%= String(exception.exception_date).slice(0,10) %></td><td><%= exception.is_available?'Open':'Closed' %></td><td><%= exception.reason||'—' %></td></tr><% }) %></tbody></table></div><% } %>
+</section>
+<%- include('partials/footer') %>

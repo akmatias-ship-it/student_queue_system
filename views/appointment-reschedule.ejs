@@ -1,0 +1,16 @@
+<%- include('partials/header',{title}) %>
+<h1>Reschedule appointment</h1>
+<p class="card"><strong><%= appointment.service_name %></strong> · Currently <%= appointment.appointment_date %> at <%= String(appointment.start_time).slice(0,5) %></p>
+<section class="card">
+  <form method="post" action="/appointments/<%= appointment.id %>/reschedule" id="appointment-booking-form" data-service-id="<%= appointment.service_id %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="start_time" id="reschedule-time">
+    <label for="appointment-date-picker">New date</label>
+    <input type="date" id="appointment-date-picker" name="appointment_date" min="<%= today %>" required>
+    <div id="appointment-slots" class="slot-list" aria-live="polite"><p>Select a date to view open times.</p></div>
+    <button class="button">Save new time</button>
+    <a class="button secondary" href="/appointments">Back</a>
+  </form>
+</section>
+<script src="/js/appointments.js" defer></script>
+<%- include('partials/footer') %>

@@ -1,0 +1,17 @@
+<%- include('partials/header',{title}) %>
+<section class="card auth">
+  <h1>Create a student account</h1>
+  <p>Verify your email and wait for an administrator to approve your account.</p>
+  <form method="post" action="/register">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <label>Full name<input name="full_name" maxlength="120" required autocomplete="name" /></label>
+    <label>Username<input name="username" minlength="3" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9._-]*" required autocomplete="username" /></label>
+    <label>Student number<input name="student_number" maxlength="40" required /></label>
+    <label>Email<input type="email" name="email" maxlength="190" required autocomplete="email" /></label>
+    <label>Password<input type="password" name="password" minlength="12" required autocomplete="new-password" /></label>
+    <label>Confirm password<input type="password" name="password_confirm" minlength="12" required autocomplete="new-password" /></label>
+    <small>Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol.</small>
+    <button class="full">Register</button>
+  </form>
+</section>
+<%- include('partials/footer') %>

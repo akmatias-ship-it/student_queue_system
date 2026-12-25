@@ -19,10 +19,12 @@
     <h3><%= s.name %></h3>
     <p><%= s.description||'Campus service desk' %></p>
     <form method="post" action="/queue/join">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
       <input type="hidden" name="service_id" value="<%= s.id %>" /><button class="button full">
         Join queue
       </button>
     </form>
+    <a class="button secondary full" href="/appointments">Schedule appointment</a>
   </article>
   <% }) %>
 </section>
@@ -61,6 +63,8 @@
   <h2>Queue desk</h2>
   <p>Call the next waiting student and update ticket statuses.</p>
   <a class="button" href="/queue/staff">Open queue desk</a><% if(currentUser.role==='admin'){ %>
-  <a class="button secondary" href="/admin/services">Manage services</a><% } %>
+  <a class="button secondary" href="/admin/services">Manage services</a>
+  <a class="button secondary" href="/appointments/admin">Appointment schedules</a><% } %>
+  <a class="button secondary" href="/appointments/staff">Appointment desk</a>
 </section>
 <% } %><%- include('partials/footer') %>

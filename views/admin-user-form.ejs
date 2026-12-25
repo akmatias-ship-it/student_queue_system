@@ -1,0 +1,30 @@
+<%- include('partials/header',{title}) %>
+<section class="card">
+  <h1><%= title %></h1>
+  <% if (user) { %>
+    <p>Role: <strong><%= user.role %></strong> · Account status: <strong><%= user.account_status.replace('_',' ') %></strong></p>
+  <% } else { %>
+    <p>New accounts receive a single-use setup link. Students remain pending until an administrator approves them.</p>
+  <% } %>
+  <form method="post" action="<%= user ? `/admin/users/${user.id}/edit` : '/admin/users' %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <label>Full name<input name="full_name" maxlength="120" required value="<%= user ? user.full_name : '' %>" /></label>
+    <label>Username<input name="username" minlength="3" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9._-]*" required value="<%= user ? (user.username || '') : '' %>" autocomplete="username" /></label>
+    <label>Email address<input type="email" name="email" maxlength="190" required value="<%= user ? user.email : '' %>" /></label>
+    <% if (!user) { %>
+      <label>Account role<select name="role" required><option value="student">Student</option><option value="staff">Staff</option><% if (currentUser.adminLevel === 'super_admin') { %><option value="admin">Administrator</option><% } %></select></label>
+      <% if (currentUser.adminLevel === 'super_admin') { %>
+        <label>Administrator access level<select name="admin_level"><option value="account_admin">Account administrator</option><option value="reports_admin">Reports administrator</option><option value="super_admin">Super administrator</option></select><small>Used only when creating an administrator account.</small></label>
+      <% } %>
+    <% } %>
+    <label>Student number<input name="student_number" maxlength="40" value="<%= user ? (user.student_number || '') : '' %>" /></label>
+    <label>Employee ID<input name="employee_id" maxlength="40" value="<%= user ? (user.employee_id || '') : '' %>" /></label>
+    <label>Department / office<input name="department" maxlength="120" value="<%= user ? (user.department || '') : '' %>" /></label>
+    <label>Position<input name="position" maxlength="120" value="<%= user ? (user.position || '') : '' %>" /></label>
+    <div class="actions">
+      <button><%= user ? 'Save changes' : 'Create account and invite' %></button>
+      <a class="button button-secondary" href="<%= user ? `/admin/users/${user.id}` : '/admin/users' %>">Cancel</a>
+    </div>
+  </form>
+</section>
+<%- include('partials/footer') %>

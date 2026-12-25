@@ -1,0 +1,13 @@
+<%- include('partials/header',{title}) %>
+<section class="card auth">
+  <h1>Set up your account</h1>
+  <p>Choose a strong password. This single-use setup link expires after 48 hours.</p>
+  <form method="post" action="/account/setup/<%= encodeURIComponent(token) %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <label>Password<input type="password" name="password" minlength="12" required autocomplete="new-password" /></label>
+    <label>Confirm password<input type="password" name="password_confirm" minlength="12" required autocomplete="new-password" /></label>
+    <small>Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol.</small>
+    <button class="full">Save password</button>
+  </form>
+</section>
+<%- include('partials/footer') %>

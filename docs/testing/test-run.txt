@@ -1,0 +1,92 @@
+
+ RUN  v5.1.2 C:/xampp/htdocs/student_queue_system-main
+
+npx.cmd : stderr | tests/routes.test.js
+At line:2 char:1
++ npx.cmd vitest run --reporter=verbose 2>&1 | Tee-Object -FilePath doc ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (stderr | tests/routes.test.js:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+◇ injected env (6) from .env.test
+
+stderr | tests/validation.test.js
+◇ injected env (6) from .env.test
+
+ ✓ tests/validation.test.js > validateServiceName > accepts a valid service name 4ms
+ ✓ tests/validation.test.js > validateServiceName > rejects an empty name 1ms
+ ✓ tests/validation.test.js > validateServiceName > rejects a whitespace-only name 0ms
+ ✓ tests/validation.test.js > validateServiceName > rejects a one-character name 1ms
+ ✓ tests/validation.test.js > validateServiceName > accepts the exact two-character minimum 1ms
+ ✓ tests/validation.test.js > validateServiceName > accepts the exact 100-character maximum 1ms
+ ✓ tests/validation.test.js > validateServiceName > rejects a 101-character name 1ms
+ ✓ tests/validation.test.js > validateServiceName > accepts ñ in a name 0ms
+ ✓ tests/validation.test.js > validateServiceName > accepts apostrophes in a name 1ms
+ ✓ tests/validation.test.js > validateServiceName > trims leading and trailing spaces 1ms
+ ✓ tests/validation.test.js > validateServiceName > rejects missing input without crashing 0ms
+ ✓ tests/validation.test.js > validateServiceName > returns the required boundary error message 2ms
+stderr | tests/routes.test.js
+◇ injected env (1) from .env
+◇ injected env (0) from .env.test
+
+ ✓ tests/routes.test.js > protected route and queue behavior > allows a student to open their own My Tickets page 199ms
+(node:33412) [DEP0044] DeprecationWarning: The `util.isArray` API is deprecated. Please use `Array.isArray()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ ✓ tests/routes.test.js > protected route and queue behavior > allows a valid POST to create a queue ticket 112ms
+ ✓ tests/routes.test.js > protected route and queue behavior > rejects an invalid service selection 93ms
+ ✓ tests/routes.test.js > protected route and queue behavior > redirects an anonymous visitor from protected pages 57ms
+ ✓ tests/routes.test.js > protected route and queue behavior > prevents Student 2 from cancelling Student 1 ticket 112ms
+ ✓ tests/routes.test.js > protected route and queue behavior > returns 403 when a student opens the staff queue 79ms
+ ✓ tests/routes.test.js > protected route and queue behavior > rejects a POST with a missing CSRF token 76ms
+
+ Test Files  2 passed (2)
+      Tests  19 passed (19)
+   Start at  17:43:43
+   Duration  2.32s (tests 55%, import 38%, worker 3%, setup 2%, transform 1%)
+
+㴊㴽匠䍅乏⁄啒⁎㴽਽਍
+ RUN  v5.1.2 C:/xampp/htdocs/student_queue_system-main
+
+npx.cmd : stderr | tests/routes.test.js
+At line:2 char:97
++ ... nd -Encoding utf8; npx.cmd vitest run --reporter=verbose 2>&1 | Tee-O ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (stderr | tests/routes.test.js:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+◇ injected env (6) from .env.test
+
+stderr | tests/validation.test.js
+◇ injected env (6) from .env.test
+
+ ✓ tests/validation.test.js > validateServiceName > accepts a valid service name 3ms
+ ✓ tests/validation.test.js > validateServiceName > rejects an empty name 0ms
+ ✓ tests/validation.test.js > validateServiceName > rejects a whitespace-only name 0ms
+ ✓ tests/validation.test.js > validateServiceName > rejects a one-character name 0ms
+ ✓ tests/validation.test.js > validateServiceName > accepts the exact two-character minimum 0ms
+ ✓ tests/validation.test.js > validateServiceName > accepts the exact 100-character maximum 0ms
+ ✓ tests/validation.test.js > validateServiceName > rejects a 101-character name 0ms
+ ✓ tests/validation.test.js > validateServiceName > accepts ñ in a name 0ms
+ ✓ tests/validation.test.js > validateServiceName > accepts apostrophes in a name 1ms
+ ✓ tests/validation.test.js > validateServiceName > trims leading and trailing spaces 0ms
+ ✓ tests/validation.test.js > validateServiceName > rejects missing input without crashing 0ms
+ ✓ tests/validation.test.js > validateServiceName > returns the required boundary error message 1ms
+stderr | tests/routes.test.js
+◇ injected env (1) from .env
+◇ injected env (0) from .env.test
+
+ ✓ tests/routes.test.js > protected route and queue behavior > allows a student to open their own My Tickets page 204ms
+(node:8080) [DEP0044] DeprecationWarning: The `util.isArray` API is deprecated. Please use `Array.isArray()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ ✓ tests/routes.test.js > protected route and queue behavior > allows a valid POST to create a queue ticket 110ms
+ ✓ tests/routes.test.js > protected route and queue behavior > rejects an invalid service selection 103ms
+ ✓ tests/routes.test.js > protected route and queue behavior > redirects an anonymous visitor from protected pages 66ms
+ ✓ tests/routes.test.js > protected route and queue behavior > prevents Student 2 from cancelling Student 1 ticket 94ms
+ ✓ tests/routes.test.js > protected route and queue behavior > returns 403 when a student opens the staff queue 86ms
+ ✓ tests/routes.test.js > protected route and queue behavior > rejects a POST with a missing CSRF token 80ms
+
+ Test Files  2 passed (2)
+      Tests  19 passed (19)
+   Start at  17:43:55
+   Duration  2.92s (import 53%, tests 43%, worker 2%, setup 2%, transform 1%)
+

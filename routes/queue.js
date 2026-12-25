@@ -1,6 +1,6 @@
 const r = require('express').Router(),
   pool = require('../config/db'),
-  { requireRole } = require('../middleware/auth'),
+  { requireRole, requireStaffOrSuperAdmin } = require('../middleware/auth'),
   ah = require('../middleware/async'),
   { makeTicketNumber } = require('../utils/queue');
 r.get(
@@ -41,37 +41,64 @@ r.post(
       [sid],
     );
     const no = makeTicketNumber(Number(cnt[0].total) + 1);
-    await pool.execute(
-      'INSERT INTO queue_tickets(ticket_number,student_id,service_id,status) VALUES(?,?,?,?)',
-      [no, q.session.user.id, sid, 'waiting'],
-    );
+    try {
+      await pool.execute(
+        'INSERT INTO queue_tickets(ticket_number,student_id,service_id,status) VALUES(?,?,?,?)',
+        [no, q.session.user.id, sid, 'waiting'],
+      );
+    } catch (error) {
+      if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+        q.flash('error', 'Service is no longer available.');
+        return s.redirect('/dashboard');
+      }
+      throw error;
+    }
     q.flash('success', `Ticket ${no} created.`);
     s.redirect('/queue/mine');
   }),
 );
 r.get(
   '/staff',
-  requireRole('admin', 'staff'),
+  requireStaffOrSuperAdmin,
   ah(async (q, s) => {
     const [services] = await pool.execute('SELECT * FROM services WHERE is_active=1 ORDER BY name');
     const sid = Number(q.query.service_id || (services[0] && services[0].id) || 0);
     let tickets = [];
     if (sid)
       [tickets] = await pool.execute(
-        "SELECT q.*,u.full_name,u.student_number,s.name service_name FROM queue_tickets q JOIN users u ON u.id=q.student_id JOIN services s ON s.id=q.service_id WHERE q.service_id=? AND DATE(q.created_at)=CURDATE() ORDER BY FIELD(q.status,'serving','called','waiting','completed','cancelled','no_show'),q.created_at",
-        [sid],
+        `SELECT q.*,u.full_name,u.student_number,s.name service_name FROM queue_tickets q
+         JOIN users u ON u.id=q.student_id JOIN services s ON s.id=q.service_id
+         WHERE q.service_id=? AND DATE(q.created_at)=CURDATE()
+         AND (?='admin' OR q.appointment_id IS NULL OR EXISTS (
+           SELECT 1 FROM appointments a JOIN appointment_schedules sc
+             ON sc.service_id=a.service_id AND sc.day_of_week=DAYOFWEEK(a.appointment_date)-1
+           WHERE a.id=q.appointment_id AND sc.is_active=1
+             AND (sc.staff_id IS NULL OR sc.staff_id=?)
+         ))
+         ORDER BY FIELD(q.status,'serving','called','waiting','completed','cancelled','no_show'),q.created_at`,
+        [sid, q.session.user.role, q.session.user.id],
       );
     s.render('staff', { title: 'Queue Desk', services, serviceId: sid, tickets });
   }),
 );
 r.post(
   '/call-next',
-  requireRole('admin', 'staff'),
+  requireStaffOrSuperAdmin,
   ah(async (q, s) => {
     const sid = Number(q.body.service_id);
+    if (!Number.isInteger(sid) || sid < 1) {
+    	q.flash('error', 'Choose a valid service.');
+    	return s.redirect('/queue/staff');
+    }
     const [next] = await pool.execute(
-      "SELECT id FROM queue_tickets WHERE service_id=? AND DATE(created_at)=CURDATE() AND status='waiting' ORDER BY created_at ASC LIMIT 1",
-      [sid],
+      `SELECT q.id FROM queue_tickets q WHERE q.service_id=? AND DATE(q.created_at)=CURDATE() AND q.status='waiting'
+       AND (?='admin' OR q.appointment_id IS NULL OR EXISTS (
+         SELECT 1 FROM appointments a JOIN appointment_schedules sc
+           ON sc.service_id=a.service_id AND sc.day_of_week=DAYOFWEEK(a.appointment_date)-1
+         WHERE a.id=q.appointment_id AND sc.is_active=1
+           AND (sc.staff_id IS NULL OR sc.staff_id=?)
+       )) ORDER BY q.created_at ASC LIMIT 1`,
+      [sid, q.session.user.role, q.session.user.id],
     );
     if (!next.length) {
       q.flash('error', 'No waiting students.');
@@ -87,7 +114,7 @@ r.post(
 );
 r.post(
   '/:id/status',
-  requireRole('admin', 'staff'),
+  requireStaffOrSuperAdmin,
   ah(async (q, s) => {
     const id = Number(q.params.id),
       status = q.body.status;
@@ -98,10 +125,65 @@ r.post(
       q.flash('error', 'Invalid ticket status.');
       return s.redirect('/queue/staff');
     }
-    await pool.execute(
-      "UPDATE queue_tickets SET status=? WHERE id=? AND status IN ('waiting','called','serving')",
-      [status, id],
-    );
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+      const [tickets] = await connection.execute(
+        'SELECT appointment_id,service_id FROM queue_tickets WHERE id=? FOR UPDATE',
+        [id],
+      );
+      if (tickets.length && tickets[0].appointment_id && q.session.user.role === 'staff') {
+        const [access] = await connection.execute(
+          `SELECT sc.id FROM appointments a JOIN appointment_schedules sc
+             ON sc.service_id=a.service_id AND sc.day_of_week=DAYOFWEEK(a.appointment_date)-1
+           WHERE a.id=? AND sc.is_active=1 AND (sc.staff_id IS NULL OR sc.staff_id=?) LIMIT 1`,
+          [tickets[0].appointment_id, q.session.user.id],
+        );
+        if (!access.length) {
+          await connection.rollback();
+          return s.status(403).render('error', {
+            title: 'Access denied',
+            status: 403,
+            message: 'You do not have permission to manage this appointment ticket.',
+          });
+        }
+      }
+      const [updated] = await connection.execute(
+        "UPDATE queue_tickets SET status=? WHERE id=? AND status IN ('waiting','called','serving')",
+        [status, id],
+      );
+      const appointmentStatus = {
+        completed: 'completed',
+        no_show: 'no_show',
+        cancelled: 'cancelled',
+      }[status];
+      if (updated.affectedRows && tickets.length && tickets[0].appointment_id && appointmentStatus) {
+        const [appointments] = await connection.execute(
+          "SELECT id,student_id,status FROM appointments WHERE id=? FOR UPDATE",
+          [tickets[0].appointment_id],
+        );
+        if (appointments.length && ['pending', 'confirmed'].includes(appointments[0].status)) {
+          await connection.execute('UPDATE appointments SET status=? WHERE id=?', [
+            appointmentStatus,
+            appointments[0].id,
+          ]);
+          await connection.execute(
+            'INSERT INTO appointment_history(appointment_id,previous_status,new_status,changed_by,change_reason) VALUES(?,?,?,?,?)',
+            [appointments[0].id, appointments[0].status, appointmentStatus, q.session.user.id, 'Updated through the queue desk'],
+          );
+          await connection.execute(
+            'INSERT INTO appointment_notifications(appointment_id,student_id,message) VALUES(?,?,?)',
+            [appointments[0].id, appointments[0].student_id, `Your appointment was marked ${appointmentStatus.replace('_', ' ')}.`],
+          );
+        }
+      }
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
     q.flash('success', 'Ticket status updated.');
     s.redirect('/queue/staff');
   }),

@@ -1,0 +1,49 @@
+<%- include('partials/header',{title}) %>
+<section>
+  <div class="page-heading">
+    <div><h1>User accounts</h1><p>Manage student, staff, and administrator accounts.</p></div>
+    <div class="actions">
+      <a class="button" href="/admin/users/new">Create account</a>
+      <a class="button button-secondary" href="/admin/users/import">Import CSV</a>
+    </div>
+  </div>
+  <div class="grid-3">
+    <article class="card"><h3>Total accounts</h3><strong><%= stats.total || 0 %></strong></article>
+    <article class="card"><h3>Pending approval</h3><strong><%= stats.pending || 0 %></strong></article>
+    <article class="card"><h3>Active accounts</h3><strong><%= stats.active || 0 %></strong></article>
+  </div>
+  <section class="card">
+    <form method="get" action="/admin/users" class="filter-form">
+      <label>Search<input name="search" value="<%= search %>" placeholder="Name, email, student or employee ID" /></label>
+      <label>Role<select name="role"><option value="">All roles</option><% ['student','staff','admin'].forEach(item => { %><option value="<%= item %>" <%= role === item ? 'selected' : '' %>><%= item %></option><% }) %></select></label>
+      <label>Status<select name="status"><option value="">All statuses</option><% ['pending','invitation_pending','active','suspended','deactivated'].forEach(item => { %><option value="<%= item %>" <%= status === item ? 'selected' : '' %>><%= item.replace('_',' ') %></option><% }) %></select></label>
+      <button>Filter</button>
+    </form>
+  </section>
+  <section class="card table-wrap">
+    <% if (!users.length) { %><p>No accounts match these filters.</p><% } else { %>
+    <table>
+      <thead><tr><th>Name</th><th>Email / ID</th><th>Role</th><th>Status</th><th>Email</th><th>Last sign-in</th><th></th></tr></thead>
+      <tbody>
+      <% users.forEach(user => { %>
+        <tr>
+          <td><a href="/admin/users/<%= user.id %>"><%= user.full_name %></a><% if (user.department) { %><small class="block"><%= user.department %></small><% } %></td>
+          <td><%= user.email %><small class="block"><%= user.username ? `@${user.username}` : '' %></small><small class="block"><%= user.student_number || user.employee_id || '' %></small></td>
+          <td><%= user.role %><% if (user.admin_level) { %><small class="block"><%= user.admin_level.replace('_',' ') %></small><% } %></td>
+          <td><span class="status-badge status-<%= user.account_status %>"><%= user.account_status.replace('_',' ') %></span></td>
+          <td><%= user.email_verified_at ? 'Verified' : 'Unverified' %></td>
+          <td><%= user.last_login_at ? new Date(user.last_login_at).toLocaleString() : 'Never' %></td>
+          <td><a href="/admin/users/<%= user.id %>">Manage</a></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+    <% } %>
+  </section>
+  <nav class="pagination" aria-label="Account pages">
+    <% if (page > 1) { %><a href="/admin/users?page=<%= page - 1 %>&search=<%= encodeURIComponent(search) %>&role=<%= role %>&status=<%= status %>">Previous</a><% } %>
+    <span>Page <%= page %> of <%= totalPages %> · <%= total %> accounts</span>
+    <% if (page < totalPages) { %><a href="/admin/users?page=<%= page + 1 %>&search=<%= encodeURIComponent(search) %>&role=<%= role %>&status=<%= status %>">Next</a><% } %>
+  </nav>
+</section>
+<%- include('partials/footer') %>

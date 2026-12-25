@@ -1,0 +1,33 @@
+<%- include('partials/header',{title}) %>
+<section class="card">
+  <h1><%= title %></h1>
+  <% if (!batch) { %>
+    <p>Import up to 100 student or staff accounts using a CSV file. Upload only account details; never include passwords. Every created account requires its single-use setup link.</p>
+    <p><a href="/admin/users/import/template">Download the CSV template</a></p>
+    <form method="post" action="/admin/users/import/preview" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <label>Account role<select name="role" required><option value="student">Student</option><option value="staff">Staff</option></select></label>
+      <label>CSV file<input type="file" name="csv" accept=".csv,text/csv" required /></label>
+      <button>Preview and validate</button>
+    </form>
+  <% } else { %>
+    <p>Role: <strong><%= batch.role %></strong> · <%= rows.length %> rows reviewed. Invalid rows are skipped; valid rows will be created as pending accounts.</p>
+    <div class="table-wrap">
+      <table><thead><tr><th>CSV row</th><th>Name</th><th>Email</th><th>Student / employee ID</th><th>Department</th><th>Validation</th></tr></thead>
+      <tbody><% rows.forEach(row => { %><tr>
+        <td><%= row.row_number %></td><td><%= row.full_name %></td><td><%= row.email %></td>
+        <td><%= row.username || '—' %> · <%= batch.role === 'student' ? (row.student_number || '—') : (row.employee_id || '—') %></td>
+        <td><%= row.department || '—' %></td>
+        <td><%= row.validation_errors || 'Ready to import' %></td>
+      </tr><% }) %></tbody></table>
+    </div>
+    <% if (rows.some(row => !row.validation_errors)) { %>
+      <form method="post" action="/admin/users/import/<%= batch.id %>/confirm">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <button>Import valid rows</button>
+      </form>
+    <% } else { %><p>No valid rows to import. Correct the CSV and upload it again.</p><% } %>
+  <% } %>
+  <p><a href="/admin/users">Return to account management</a></p>
+</section>
+<%- include('partials/footer') %>

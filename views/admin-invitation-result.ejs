@@ -1,0 +1,19 @@
+<%- include('partials/header',{title}) %>
+<section class="card">
+  <h1><%= title %></h1>
+  <% if (emailFailure) { %>
+    <p class="alert error">The email could not be sent. A secure one-time link is shown below so you can deliver it through an approved channel.</p>
+  <% } else if (!links.length) { %>
+    <p>Invitation email sent. Each link expires in 48 hours and can be used once.</p>
+  <% } else { %>
+    <p>Email delivery is not configured. Copy each one-time link and deliver it through an approved channel. Links expire in 48 hours.</p>
+  <% } %>
+  <% if (links.length) { %>
+    <div class="table-wrap"><table><thead><tr><th>Account email</th><th>One-time setup link</th></tr></thead>
+      <tbody><% links.forEach(item => { %><tr><td><%= item.email %></td><td><a href="<%= item.url %>"><%= item.url %></a></td></tr><% }) %></tbody>
+    </table></div>
+  <% } %>
+  <p>For students, completing setup verifies their email but they still need administrator approval before they can sign in.</p>
+  <a class="button" href="/admin/users">Return to accounts</a>
+</section>
+<%- include('partials/footer') %>

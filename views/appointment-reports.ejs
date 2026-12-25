@@ -1,0 +1,26 @@
+<%- include('partials/header',{title}) %>
+<h1>Appointment reports</h1>
+<section class="card">
+  <form method="get" action="/appointments/reports" class="filters">
+    <label>From<input type="date" name="start" value="<%= start %>" required></label>
+    <label>To<input type="date" name="end" value="<%= end %>" required></label>
+    <label>Office<select name="service_id"><option value="">All offices</option><% services.forEach(service => { %><option value="<%= service.id %>" <%= Number(serviceId)===service.id?'selected':'' %>><%= service.name %></option><% }) %></select></label>
+    <button class="button secondary">Apply filters</button>
+  </form>
+</section>
+<section class="grid-3 appointment-stats">
+  <% [['Total',stats.total],['Pending',stats.pending],['Confirmed',stats.confirmed],['Completed',stats.completed],['Cancelled',stats.cancelled],['Rejected',stats.rejected],['No-show',stats.no_show],['Attendance rate',`${attendanceRate}%`],['Walk-in queue tickets',walkIns]].forEach(item => { %>
+    <article class="card stat"><span><%= item[0] %></span><strong><%= item[1] %></strong></article>
+  <% }) %>
+</section>
+<section class="card"><h2>By office</h2>
+  <% if(!byService.length){ %><p>No appointments match this report.</p><% }else{ %>
+  <div class="tablewrap"><table><thead><tr><th>Office</th><th>Total</th><th>Completed</th><th>No-show</th><th>Cancelled</th></tr></thead><tbody>
+    <% byService.forEach(row => { %><tr><td><%= row.name %></td><td><%= row.total %></td><td><%= row.completed %></td><td><%= row.no_show %></td><td><%= row.cancelled %></td></tr><% }) %>
+  </tbody></table></div><% } %>
+</section>
+<section class="grid">
+  <article class="card"><h2>Daily booking volume</h2><% if(!dailyVolume.length){ %><p>No daily bookings.</p><% }else{ %><div class="tablewrap"><table><thead><tr><th>Date</th><th>Appointments</th></tr></thead><tbody><% dailyVolume.forEach(row=>{ %><tr><td><%= row.appointment_date %></td><td><%= row.total %></td></tr><% }) %></tbody></table></div><% } %></article>
+  <article class="card"><h2>Monthly booking volume</h2><% if(!monthlyVolume.length){ %><p>No monthly bookings.</p><% }else{ %><div class="tablewrap"><table><thead><tr><th>Month</th><th>Appointments</th></tr></thead><tbody><% monthlyVolume.forEach(row=>{ %><tr><td><%= row.month %></td><td><%= row.total %></td></tr><% }) %></tbody></table></div><% } %></article>
+</section>
+<%- include('partials/footer') %>

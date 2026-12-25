@@ -1,0 +1,65 @@
+<%- include('partials/header',{title}) %>
+<section class="page-heading">
+  <div><h1><%= account.full_name %></h1><p><%= account.email %> · <%= account.role %><%= account.admin_level ? ` · ${account.admin_level.replace('_',' ')}` : '' %></p></div>
+  <a class="button button-secondary" href="/admin/users">All accounts</a>
+</section>
+<div class="grid">
+  <section class="card">
+    <h2>Account details</h2>
+    <dl class="details-list">
+      <dt>Status</dt><dd><span class="status-badge status-<%= account.account_status %>"><%= account.account_status.replace('_',' ') %></span></dd>
+      <dt>Email verification</dt><dd><%= account.email_verified_at ? `Verified ${new Date(account.email_verified_at).toLocaleString()}` : 'Not verified' %></dd>
+      <dt>Username</dt><dd><%= account.username || '—' %></dd>
+      <dt>Student number</dt><dd><%= account.student_number || '—' %></dd>
+      <dt>Employee ID</dt><dd><%= account.employee_id || '—' %></dd>
+      <dt>Department / office</dt><dd><%= account.department || '—' %></dd>
+      <dt>Position</dt><dd><%= account.position || '—' %></dd>
+      <dt>Created</dt><dd><%= new Date(account.created_at).toLocaleString() %></dd>
+      <dt>Last sign-in</dt><dd><%= account.last_login_at ? new Date(account.last_login_at).toLocaleString() : 'Never' %></dd>
+    </dl>
+    <div class="actions">
+      <a class="button button-secondary" href="/admin/users/<%= account.id %>/edit">Edit details</a>
+      <% if (['pending','invitation_pending'].includes(account.account_status)) { %>
+        <form method="post" action="/admin/users/<%= account.id %>/resend-invitation">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <button class="button-secondary">Create new setup link</button>
+        </form>
+      <% } %>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Change account status</h2>
+    <% if (!account.email_verified_at) { %>
+      <p class="alert alert-warning">Verify the account email before approving it. The student must complete the setup or verification link.</p>
+    <% } %>
+    <% if (account.id === currentUser.id) { %>
+      <p>You cannot suspend or deactivate your own account.</p>
+    <% } else if (account.role === 'admin' && !canManageAdmins) { %>
+      <p>Only a super administrator may change administrator accounts.</p>
+    <% } else { %>
+      <form method="post" action="/admin/users/<%= account.id %>/status">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <label>New status
+          <select name="status" required>
+            <% ['active','suspended','deactivated'].forEach(status => { %>
+              <% if (!(status === 'active' && !account.email_verified_at)) { %>
+                <option value="<%= status %>" <%= account.account_status === status ? 'selected' : '' %>><%= status %></option>
+              <% } %>
+            <% }) %>
+          </select>
+        </label>
+        <button>Update status</button>
+      </form>
+    <% } %>
+    <p class="muted">Suspending or deactivating an account blocks its next authenticated request and invalidates existing sessions.</p>
+  </section>
+</div>
+<section class="card table-wrap">
+  <h2>Account activity</h2>
+  <% if (!activity.length) { %><p>No activity recorded.</p><% } else { %>
+    <table><thead><tr><th>When</th><th>Action</th><th>By</th><th>Details</th></tr></thead>
+      <tbody><% activity.forEach(item => { %><tr><td><%= new Date(item.created_at).toLocaleString() %></td><td><%= item.action.replace('_',' ') %></td><td><%= item.actor_name || 'System' %></td><td><%= item.details || '' %></td></tr><% }) %></tbody>
+    </table>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

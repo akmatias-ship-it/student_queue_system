@@ -4,10 +4,11 @@ const express = require('express'),
 	MySQLStore = require('express-mysql-session')(session),
 	flash = require('connect-flash'),
 	helmet = require('helmet'),
+	crypto = require('crypto'),
 	path = require('path');
 
 const app = express(),
-	port = Number(process.env.PORT || 3000);
+	defaultPort = Number(process.env.PORT || 3000);
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -39,6 +40,29 @@ app.use(
 );
 
 app.use(flash());
+app.use('/admin/users/import/preview', require('./middleware/account-csv-upload'));
+app.use((req, res, next) => {
+	if (!req.session.csrfToken) {
+		req.session.csrfToken = crypto.randomBytes(32).toString('hex');
+	}
+	res.locals.csrfToken = req.session.csrfToken;
+	if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+		return next();
+	}
+	const supplied = String(req.body && req.body._csrf || req.headers['x-csrf-token'] || '');
+	const expected = req.session.csrfToken;
+	const valid =
+		supplied.length === expected.length &&
+		crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(expected));
+	if (!valid) {
+		return res.status(403).render('error', {
+			title: 'Invalid request',
+			status: 403,
+			message: 'The security token is missing or invalid.',
+		});
+	}
+	next();
+});
 app.use((req, res, next) => {
 	res.locals.currentUser = req.session.user || null;
 	res.locals.successMessages = req.flash('success');
@@ -53,6 +77,7 @@ app.get('/', (req, res) =>
 app.use('/', require('./routes/auth'));
 app.use('/dashboard', require('./routes/dashboard'));
 app.use('/queue', require('./routes/queue'));
+app.use('/appointments', require('./routes/appointments'));
 app.use('/admin', require('./routes/admin'));
 
 app.use((req, res) =>
@@ -72,11 +97,5 @@ app.use((err, req, res, next) => {
 		message: 'Unexpected error. Check the terminal.',
 	});
 });
-
-if (require.main === module) {
-	app.listen(port, () =>
-		console.log(`Student Queuing System running at http://localhost:${port}`),
-	);
-}
 
 module.exports = app;

@@ -1,0 +1,7 @@
+<%- include('partials/header',{title}) %>
+<section class="card auth">
+  <h1><%= heading %></h1>
+  <p><%= message %></p>
+  <% if (link) { %><a class="button full" href="<%= link %>">Continue</a><% } %>
+</section>
+<%- include('partials/footer') %>
